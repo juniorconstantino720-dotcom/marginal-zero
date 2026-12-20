@@ -1,0 +1,135 @@
+name: MARGINAL ZERO - IPA iOS (Unity / GameCI)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: marginal-zero-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    name: Build IPA iPhone (sem assinatura, Junior IPAS reassina)
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      BUNDLE_ID: com.junior9yz.marginalzero
+      SOURCE_ID: com.junior9yz.marginalzero.source
+      SOURCE_URL: https://juniorconstantino720-dotcom.github.io/marginal-zero/source.json
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Conferir secrets do Unity
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ] && { [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; }; then
+            echo "::error::Faltam secrets neste repo: adicione UNITY_EMAIL e UNITY_PASSWORD (mesma conta Unity do Nexus) em Settings > Secrets and variables > Actions do marginal-zero. Valores do nexus-strike nao sao copiaveis."
+            exit 1
+          fi
+          echo "Secrets do Unity presentes."
+
+      - name: Cache Library do Unity
+        uses: actions/cache@v5
+        with:
+          path: Library
+          key: Library-iOS-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-iOS-
+
+      - name: Build projeto Xcode com Unity
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          targetPlatform: iOS
+          unityVersion: 6000.6.10f1
+          buildMethod: MarginalBuildScript.BuildIos
+          allowDirtyBuild: true
+          cliVersion: v0.1.77
+
+      - name: Arquivar app sem assinatura e gerar IPA
+        run: |
+          set -euo pipefail
+          test -d build/iOS/Unity-iPhone.xcodeproj
+          xcodebuild archive \
+            -project build/iOS/Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/MarginalZero.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM= PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID"
+          APP_PATH="$(find build/MarginalZero.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -n 1)"
+          test -n "$APP_PATH"
+          ACTUAL_BUNDLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")"
+          echo "Bundle do app: $ACTUAL_BUNDLE"
+          test "$ACTUAL_BUNDLE" = "$BUNDLE_ID"
+          rm -rf build/Payload build/MARGINAL-ZERO.ipa
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          (cd build && zip -qry MARGINAL-ZERO.ipa Payload)
+          ls -lh build/MARGINAL-ZERO.ipa
+
+      - name: Publicar release e atualizar source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN="${{ github.run_number }}"
+          TAG="ios-build-$RUN"
+          SIZE="$(stat -f%z build/MARGINAL-ZERO.ipa)"
+          URL="https://github.com/${{ github.repository }}/releases/download/$TAG/MARGINAL-ZERO.ipa"
+          gh release create "$TAG" build/MARGINAL-ZERO.ipa \
+            --title "Marginal Zero 0.1.$RUN" \
+            --notes "IPA sem assinatura para o Junior IPAS reassinar. Bundle fixo: $BUNDLE_ID" \
+            || gh release upload "$TAG" build/MARGINAL-ZERO.ipa --clobber
+          python3 - "$RUN" "$SIZE" "$URL" <<'PY'
+          import json, sys, datetime
+          run, size, url = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+          path = "docs/source.json"
+          with open(path, encoding="utf-8") as f:
+              src = json.load(f)
+          app = src["apps"][0]
+          versions = app.get("versions", [])
+          # Anti-downgrade: nunca publicar build menor que a atual.
+          current = max([int(v.get("buildVersion", 0)) for v in versions] or [0])
+          if run >= current:
+              entry = {
+                  "version": f"0.1.{run}",
+                  "buildVersion": str(run),
+                  "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "downloadURL": url,
+                  "size": size,
+                  "minOSVersion": "15.0",
+              }
+              versions = [v for v in versions if int(v.get("buildVersion", 0)) != run]
+              versions.insert(0, entry)
+              app["versions"] = versions[:5]
+              with open(path, "w", encoding="utf-8") as f:
+                  json.dump(src, f, indent=2, ensure_ascii=False)
+                  f.write("\n")
+              print("source atualizada:", entry)
+          else:
+              print("anti-downgrade: mantida build", current)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/source.json
+          if git diff --cached --quiet; then
+            echo "Source sem mudanca."
+          else
+            git commit -m "source: Marginal Zero 0.1.$RUN [skip ci]"
+            git push
+          fi
+          echo "IPA: $URL ($SIZE bytes)"

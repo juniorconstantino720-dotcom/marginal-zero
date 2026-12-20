@@ -1,0 +1,18 @@
+{
+  "name": "Marginal Zero",
+  "identifier": "com.junior9yz.marginalzero.source",
+  "sourceURL": "https://juniorconstantino720-dotcom.github.io/marginal-zero/source.json",
+  "apps": [
+    {
+      "name": "Marginal Zero",
+      "bundleIdentifier": "com.junior9yz.marginalzero",
+      "developerName": "Junior9yz (@junior9yz)",
+      "subtitle": "Simulador de corrida de rua sem paywall",
+      "localizedDescription": "Mundo aberto, drift, garagem e tuning liberaveis jogando. Sem pagar por carros ou estradas.",
+      "iconURL": "https://raw.githubusercontent.com/juniorconstantino720-dotcom/marginal-zero/main/docs/icon.png",
+      "tintColor": "7A1FD6",
+      "versions": []
+    }
+  ],
+  "news": []
+}
