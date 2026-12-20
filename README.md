@@ -30,4 +30,12 @@ Cidade aberta com grade de ruas + marginal, prédios, postes, árvores, tráfego
 checkpoint de corrida, carro com física arcade-simulada (acelerar, frear/ré,
 direção, freio de mão/drift, nitro ganho no drift, câmbio automático com RPM),
 câmera chase e interna, HUD touch, minimapa, ciclo dia/noite e garagem com
-5 carros + tuning (motor/pneus/suspensão) só com créditos do jogo.
+7 carros japoneses + tuning (motor/pneus/suspensão) só com créditos do jogo.
+Carro inicial **Kaze Coupe 34** (estilo cupê japonês anos 90, azul com faixas
+prata próprias), hatch, sedã turbo, roadster, kei van, drift GT e cupê anos
+70 — modelos CC0 da Mint/Kenney otimizados para iPhone, créditos em
+`docs/creditos-carros.md`. Física estilo CarX adaptada ao mobile:
+transferência de peso, aderência por eixo, drift controlável com
+contra-esterço, câmbio automático 6 marchas com RPM/curva de torque,
+freio de mão, downforce/arrasto, dano por impacto com reparo na garagem e
+sensação de velocidade por FOV.
