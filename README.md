@@ -17,8 +17,8 @@ mapa ou carros licenciados de nenhum outro jogo.
 ## Build iOS
 
 GitHub Actions (`.github/workflows/ios-ipa.yml`) com Unity 6000.6.10f1/GameCI gera
-IPA **sem assinatura** na release `ios-build-<run>` e atualiza `docs/source.json`
-com versão/tamanho/URL reais. O Junior IPAS reassina com a conta Apple do jogador.
+IPA **assinada** (profile do bundle `com.junior9yz.marginalzero`, pinado por SHA-256 no workflow) na release `ios-build-<run>` e atualiza `docs/source.json`
+com versão/tamanho/URL reais. O Junior IPAS instala/atualiza pela source; profile free expira em 7 dias e precisa renovar.
 
 Secrets necessários neste repo (Settings > Secrets and variables > Actions):
 `UNITY_EMAIL` e `UNITY_PASSWORD` da conta Unity (ou `UNITY_LICENSE`).
