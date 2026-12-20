@@ -1,30 +1,58 @@
+using System;
 using System.Collections.Generic;
+using GLTFast;
 using UnityEngine;
 
 // Marginal Zero - simulador de corrida de rua original, sem paywall.
-// Mundo, carros e HUD sao procedurais (nenhum asset copiado/licenciado).
+// Mundo/HUD procedurais. Carros: modelos CC0 da Mint (1990s Tuner Coupe,
+// Japanese Kei Car, 1970s Japanese Coupe, Green Sedan Car, 1960s British
+// Roadster, GT Race Car) e Kenney Car Kit via Mint (Sport Hatchback),
+// otimizados (textura difusa 1024, ORM 512, sem normal map) e carregados
+// com glTFast a partir de Resources/Cars/*.txt (base64). Creditos completos
+// em docs/creditos-carros.md e na source. Nomes no jogo sao originais, sem
+// logotipos/marcas licenciadas nem arte de filme/jogo.
 public class MarginalBootstrap : MonoBehaviour
 {
     private class CarSpec
     {
         public string Name; public int Cost; public float TopSpeed; public float Accel;
         public float Grip; public Color Paint; public float Length; public float Width;
-        public CarSpec(string n, int c, float top, float acc, float grip, Color p, float len, float wid)
-        { Name = n; Cost = c; TopSpeed = top; Accel = acc; Grip = grip; Paint = p; Length = len; Width = wid; }
+        public float Height; public float Mass; public float FrontBias; public float Drift;
+        public string Resource;
+        public CarSpec(string n, int c, float top, float acc, float grip, Color p,
+            float len, float wid, float hei, float mass, float frontBias, float drift, string res)
+        { Name = n; Cost = c; TopSpeed = top; Accel = acc; Grip = grip; Paint = p;
+          Length = len; Width = wid; Height = hei; Mass = mass;
+          FrontBias = frontBias; Drift = drift; Resource = res; }
     }
 
+    // Garagem japonesa: tudo liberavel com creditos do jogo, sem paywall.
     private readonly CarSpec[] cars =
     {
-        new CarSpec("Vetor Hatch S",      0,     46f, 15f, 8.5f, new Color(0.85f,0.20f,0.16f), 4.1f, 1.80f),
-        new CarSpec("Kubo Sedan Turbo",   6000,  52f, 17f, 8.0f, new Color(0.12f,0.35f,0.85f), 4.6f, 1.85f),
-        new CarSpec("Rampa Coupe Drift",  14000, 55f, 19f, 6.8f, new Color(0.95f,0.55f,0.08f), 4.4f, 1.88f),
-        new CarSpec("Faro Muscle V8",     26000, 60f, 21f, 7.2f, new Color(0.10f,0.10f,0.12f), 4.8f, 1.95f),
-        new CarSpec("Zero GT Prototype",  45000, 68f, 24f, 9.5f, new Color(0.55f,0.15f,0.85f), 4.5f, 1.98f),
+        // Inicial estilo cupe japones anos 90 (referencia R34), azul com faixas prata.
+        new CarSpec("Kaze Coupe 34",    0,     58f, 20f, 8.6f, new Color(0.10f,0.35f,0.95f), 4.60f, 1.86f, 1.36f, 1560f, 0.54f, 1.15f, "Cars/kaze-coupe-34"),
+        new CarSpec("Vetor Hatch S",    4000,  46f, 15f, 8.5f, new Color(0.15f,0.75f,0.35f), 4.00f, 1.78f, 1.42f, 1080f, 0.60f, 0.85f, "Cars/vetor-hatch"),
+        new CarSpec("Kubo Sedan Turbo", 9000,  54f, 18f, 8.2f, new Color(0.08f,0.45f,0.28f), 4.85f, 1.86f, 1.45f, 1520f, 0.57f, 0.95f, "Cars/kubo-sedan"),
+        new CarSpec("Brisa Roadster",   16000, 52f, 19f, 8.8f, new Color(0.12f,0.55f,0.30f), 4.10f, 1.70f, 1.25f, 1020f, 0.50f, 1.10f, "Cars/brisa-roadster"),
+        new CarSpec("Kubo Kei Van",     6000,  38f, 12f, 7.6f, new Color(0.55f,0.95f,0.85f), 3.40f, 1.48f, 1.85f,  900f, 0.58f, 0.70f, "Cars/kubo-kei"),
+        new CarSpec("Rampa Drift GT",   30000, 64f, 23f, 7.4f, new Color(0.95f,0.45f,0.08f), 4.55f, 1.95f, 1.22f, 1280f, 0.48f, 1.45f, "Cars/rampa-drift-gt"),
+        new CarSpec("Zero Coupe 70",    12000, 50f, 17f, 7.9f, new Color(0.92f,0.92f,0.94f), 4.30f, 1.72f, 1.32f, 1120f, 0.52f, 1.05f, "Cars/zero-coupe-70"),
     };
 
     private Rigidbody rb;
     private Transform carRoot;
     private Renderer bodyRenderer;
+    private Transform visualRoot;
+    private GameObject proceduralVisual;
+    private GameObject modelVisual;
+    private GameObject stripesVisual;
+    private BoxCollider carCollider;
+    private readonly List<GltfImport> carImports = new List<GltfImport>();
+    private int visualLoadToken;
+    private float damage; // 0..1, impacto reduz desempenho ate reparar na garagem
+    private float bodyPitch, bodyRoll;
+    private int gear = 1;
+    private float rpm01 = 0.18f;
     private Transform[] wheelPivots = new Transform[4];
     private Transform[] wheelMeshes = new Transform[4];
     private Camera cam;
@@ -236,14 +264,19 @@ public class MarginalBootstrap : MonoBehaviour
         carRoot = new GameObject("CarroJogador").transform;
         carRoot.position = new Vector3(3f, 0.6f, -20f);
         rb = carRoot.gameObject.AddComponent<Rigidbody>();
+        carRoot.gameObject.AddComponent<DamageRelay>().Owner = this;
         rb.mass = 1200f;
         rb.linearDamping = 0.05f;
         rb.angularDamping = 2.5f;
         rb.centerOfMass = new Vector3(0f, -0.25f, 0f);
         rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-        BoxCollider col = carRoot.gameObject.AddComponent<BoxCollider>();
-        col.size = new Vector3(1.85f, 0.75f, 4.4f);
-        col.center = new Vector3(0f, 0.15f, 0f);
+        carCollider = carRoot.gameObject.AddComponent<BoxCollider>();
+        carCollider.size = new Vector3(1.85f, 0.75f, 4.4f);
+        carCollider.center = new Vector3(0f, 0.15f, 0f);
+        visualRoot = new GameObject("Visual").transform;
+        visualRoot.SetParent(carRoot, false);
+        proceduralVisual = new GameObject("ProceduralFallback");
+        proceduralVisual.transform.SetParent(visualRoot, false);
 
         Material paint = Mat(cars[selectedCar].Paint, 0.55f, 0.85f);
         Material dark = Mat(new Color(0.06f, 0.06f, 0.08f), 0.3f, 0.6f);
@@ -251,18 +284,18 @@ public class MarginalBootstrap : MonoBehaviour
         Material lightF = Mat(new Color(1f, 0.95f, 0.8f), 0f, 0.4f, 2f);
         Material lightR = Mat(new Color(0.9f, 0.08f, 0.08f), 0f, 0.4f, 1.6f);
 
-        GameObject body = Box("Carroceria", carRoot, new Vector3(0f, 0.05f, 0f),
+        GameObject body = Box("Carroceria", proceduralVisual.transform, new Vector3(0f, 0.05f, 0f),
             new Vector3(1.82f, 0.55f, 4.35f), paint);
         bodyRenderer = body.GetComponent<Renderer>();
-        Box("Capo", carRoot, new Vector3(0f, 0.30f, 1.45f), new Vector3(1.70f, 0.16f, 1.5f), paint);
-        Box("Cabine", carRoot, new Vector3(0f, 0.55f, -0.25f), new Vector3(1.60f, 0.55f, 2.0f), glass);
-        Box("Aerofolio", carRoot, new Vector3(0f, 0.62f, -2.05f), new Vector3(1.75f, 0.08f, 0.42f), dark);
-        Box("SuporteAeroL", carRoot, new Vector3(-0.7f, 0.42f, -2.05f), new Vector3(0.08f, 0.35f, 0.3f), dark);
-        Box("SuporteAeroR", carRoot, new Vector3(0.7f, 0.42f, -2.05f), new Vector3(0.08f, 0.35f, 0.3f), dark);
-        Box("FarolL", carRoot, new Vector3(-0.62f, 0.18f, 2.19f), new Vector3(0.45f, 0.16f, 0.05f), lightF);
-        Box("FarolR", carRoot, new Vector3(0.62f, 0.18f, 2.19f), new Vector3(0.45f, 0.16f, 0.05f), lightF);
-        Box("Lanterna", carRoot, new Vector3(0f, 0.22f, -2.19f), new Vector3(1.5f, 0.14f, 0.05f), lightR);
-        Box("Grade", carRoot, new Vector3(0f, -0.05f, 2.19f), new Vector3(1.1f, 0.28f, 0.05f), dark);
+        Box("Capo", proceduralVisual.transform, new Vector3(0f, 0.30f, 1.45f), new Vector3(1.70f, 0.16f, 1.5f), paint);
+        Box("Cabine", proceduralVisual.transform, new Vector3(0f, 0.55f, -0.25f), new Vector3(1.60f, 0.55f, 2.0f), glass);
+        Box("Aerofolio", proceduralVisual.transform, new Vector3(0f, 0.62f, -2.05f), new Vector3(1.75f, 0.08f, 0.42f), dark);
+        Box("SuporteAeroL", proceduralVisual.transform, new Vector3(-0.7f, 0.42f, -2.05f), new Vector3(0.08f, 0.35f, 0.3f), dark);
+        Box("SuporteAeroR", proceduralVisual.transform, new Vector3(0.7f, 0.42f, -2.05f), new Vector3(0.08f, 0.35f, 0.3f), dark);
+        Box("FarolL", proceduralVisual.transform, new Vector3(-0.62f, 0.18f, 2.19f), new Vector3(0.45f, 0.16f, 0.05f), lightF);
+        Box("FarolR", proceduralVisual.transform, new Vector3(0.62f, 0.18f, 2.19f), new Vector3(0.45f, 0.16f, 0.05f), lightF);
+        Box("Lanterna", proceduralVisual.transform, new Vector3(0f, 0.22f, -2.19f), new Vector3(1.5f, 0.14f, 0.05f), lightR);
+        Box("Grade", proceduralVisual.transform, new Vector3(0f, -0.05f, 2.19f), new Vector3(1.1f, 0.28f, 0.05f), dark);
 
         Material tire = Mat(new Color(0.05f, 0.05f, 0.05f), 0f, 0.3f);
         Material rim = Mat(new Color(0.75f, 0.75f, 0.78f), 0.9f, 0.9f);
@@ -274,7 +307,7 @@ public class MarginalBootstrap : MonoBehaviour
         for (int i = 0; i < 4; i++)
         {
             Transform pivot = new GameObject("RodaPivot" + i).transform;
-            pivot.SetParent(carRoot, false);
+            pivot.SetParent(proceduralVisual.transform, false);
             pivot.localPosition = wheelPos[i];
             GameObject wheel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             wheel.name = "Roda" + i;
@@ -322,9 +355,96 @@ public class MarginalBootstrap : MonoBehaviour
         CarSpec s = cars[selectedCar];
         if (bodyRenderer != null)
             bodyRenderer.sharedMaterial = Mat(s.Paint, 0.55f, 0.85f);
-        carRoot.localScale = new Vector3(s.Width / 1.85f, 1f, s.Length / 4.4f);
+        carRoot.localScale = Vector3.one;
+        if (rb != null) rb.mass = s.Mass;
+        if (carCollider != null)
+        {
+            carCollider.size = new Vector3(s.Width, Mathf.Max(0.7f, s.Height * 0.62f), s.Length);
+            carCollider.center = new Vector3(0f, s.Height * 0.31f - 0.31f, 0f);
+        }
         PlayerPrefs.SetInt("MZ_CAR", selectedCar);
         PlayerPrefs.Save();
+        LoadCarVisual(selectedCar);
+    }
+
+    // Carrega o GLB CC0 do carro (base64 em Resources/Cars) com glTFast,
+    // mesmo padrao do Nexus Strike. Fallback procedural se falhar.
+    private async void LoadCarVisual(int index)
+    {
+        int token = ++visualLoadToken;
+        if (modelVisual != null) { Destroy(modelVisual); modelVisual = null; }
+        if (stripesVisual != null) { Destroy(stripesVisual); stripesVisual = null; }
+        if (proceduralVisual != null) proceduralVisual.SetActive(true);
+        CarSpec spec = cars[index];
+        TextAsset asset = Resources.Load<TextAsset>(spec.Resource);
+        if (asset == null || string.IsNullOrEmpty(asset.text)) return;
+        byte[] bytes;
+        try { bytes = Convert.FromBase64String(asset.text); }
+        catch (Exception e)
+        {
+            Debug.LogWarning("Marginal Zero: base64 invalido " + spec.Resource + " " + e.Message);
+            return;
+        }
+        GltfImport gltf = new GltfImport();
+        bool ok = await gltf.Load(bytes, new Uri("https://marginalzero.local/" + spec.Resource + ".glb"));
+        if (!ok || token != visualLoadToken) return;
+        carImports.Add(gltf);
+        GameObject holder = new GameObject("Modelo_" + spec.Name);
+        holder.transform.SetParent(visualRoot, false);
+        ok = await gltf.InstantiateMainSceneAsync(holder.transform);
+        if (!ok || token != visualLoadToken)
+        {
+            Destroy(holder);
+            return;
+        }
+        Renderer[] rends = holder.GetComponentsInChildren<Renderer>(true);
+        if (rends.Length == 0) { Destroy(holder); return; }
+        Bounds b = rends[0].bounds;
+        for (int i = 1; i < rends.Length; i++) b.Encapsulate(rends[i].bounds);
+        Vector3 size = b.size;
+        if (size.x < 0.01f || size.y < 0.01f || size.z < 0.01f) { Destroy(holder); return; }
+        // Frente do modelo em +Z (conferido pela geometria: cabine/aerofolio em -Z).
+        holder.transform.localScale = new Vector3(
+            spec.Width / size.x, spec.Height / size.y, spec.Length / size.z);
+        // Recalcula bounds ja escalado e assenta no chao (base em y=-0.31 local).
+        rends = holder.GetComponentsInChildren<Renderer>(true);
+        b = rends[0].bounds;
+        for (int i = 1; i < rends.Length; i++) b.Encapsulate(rends[i].bounds);
+        Vector3 localCenter = visualRoot.InverseTransformPoint(b.center);
+        holder.transform.localPosition = new Vector3(
+            -localCenter.x, -0.31f - (localCenter.y - b.size.y * 0.5f), -localCenter.z);
+        modelVisual = holder;
+        if (proceduralVisual != null) proceduralVisual.SetActive(false);
+        if (index == 0) AddSilverStripes(spec);
+    }
+
+    // Faixas prata sobre o azul do inicial, inspiradas no estilo tuner anos 90
+    // sem copiar logotipo nem a arte exata de filme nenhum.
+    private void AddSilverStripes(CarSpec spec)
+    {
+        stripesVisual = new GameObject("FaixasPrata");
+        stripesVisual.transform.SetParent(visualRoot, false);
+        Material silver = Mat(new Color(0.82f, 0.85f, 0.90f), 0.85f, 0.9f);
+        Material blue = Mat(new Color(0.05f, 0.25f, 0.85f), 0.7f, 0.9f);
+        float top = spec.Height - 0.31f;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float x = side * 0.34f;
+            Box("FaixaCapo", stripesVisual.transform, new Vector3(x, top * 0.62f, spec.Length * 0.30f),
+                new Vector3(0.30f, 0.02f, spec.Length * 0.34f), silver);
+            Box("FaixaTeto", stripesVisual.transform, new Vector3(x, top + 0.012f, -spec.Length * 0.05f),
+                new Vector3(0.30f, 0.02f, spec.Length * 0.30f), silver);
+            Box("FaixaTraseira", stripesVisual.transform, new Vector3(x, top * 0.78f, -spec.Length * 0.38f),
+                new Vector3(0.30f, 0.02f, spec.Length * 0.18f), silver);
+            Box("FaixaLateral", stripesVisual.transform, new Vector3(side * (spec.Width * 0.5f + 0.006f), 0.02f, 0f),
+                new Vector3(0.015f, 0.16f, spec.Length * 0.72f), blue);
+        }
+    }
+
+    public void RegisterImpact(float impact)
+    {
+        if (impact < 4f) return;
+        damage = Mathf.Clamp01(damage + (impact - 4f) * 0.02f);
     }
 
     private bool Owned(int i)
@@ -383,9 +503,10 @@ public class MarginalBootstrap : MonoBehaviour
     {
         if (garageOpen) return;
         CarSpec s = cars[selectedCar];
-        float topSpeed = s.TopSpeed * (1f + tuneEngine * 0.04f);
-        float accel = s.Accel * (1f + tuneEngine * 0.07f);
-        float grip = s.Grip * (1f + tuneTires * 0.06f);
+        float health = 1f - damage * 0.45f;
+        float topSpeed = s.TopSpeed * (1f + tuneEngine * 0.04f) * health;
+        float accel = s.Accel * (1f + tuneEngine * 0.07f) * health;
+        float grip = s.Grip * (1f + tuneTires * 0.06f) * (1f - damage * 0.25f);
 
         Vector3 vel = rb.linearVelocity;
         Vector3 fwd = carRoot.forward;
@@ -396,14 +517,33 @@ public class MarginalBootstrap : MonoBehaviour
         steerSmooth = Mathf.MoveTowards(steerSmooth, steerInput, Time.fixedDeltaTime * 3.2f);
         float speedFactor = Mathf.Clamp01(Mathf.Abs(fSpeed) / 9f) *
                             (1f - Mathf.Clamp01(Mathf.Abs(fSpeed) / topSpeed) * 0.45f);
+        // Aderencia por eixo: frente puxa a curva, traseira segura ou solta no drift.
+        float frontGrip = grip * (0.75f + s.FrontBias * 0.5f);
+        float rearGrip = grip * (1.25f - s.FrontBias * 0.5f);
         float yawRate = steerSmooth * (0.85f + tuneSuspension * 0.05f) * speedFactor *
-                        Mathf.Sign(fSpeed == 0f ? 1f : fSpeed);
-        if (handbrake && Mathf.Abs(fSpeed) > 6f) yawRate *= 1.55f;
+                        Mathf.Sign(fSpeed == 0f ? 1f : fSpeed) *
+                        Mathf.Clamp(frontGrip / 8.5f, 0.8f, 1.2f);
+        if (handbrake && Mathf.Abs(fSpeed) > 6f) yawRate *= 1.35f + s.Drift * 0.25f;
+        // Contra-esterco estabiliza o drift (controlavel, estilo CarX).
+        float slipAngle = Mathf.Atan2(rSpeed, Mathf.Abs(fSpeed) + 0.1f);
+        if (Mathf.Abs(slipAngle) > 0.18f)
+            yawRate -= slipAngle * (handbrake ? 0.55f : 1.1f) * s.Drift;
         rb.MoveRotation(rb.rotation * Quaternion.Euler(0f, yawRate * Mathf.Rad2Deg * Time.fixedDeltaTime, 0f));
 
+        // Cambio automatico 6 marchas com curva de torque por RPM.
+        float speedRatio = Mathf.Clamp01(Mathf.Abs(fSpeed) / Mathf.Max(topSpeed, 1f));
+        gear = fSpeed < -0.5f ? 0 : Mathf.Clamp(1 + Mathf.FloorToInt(speedRatio * 5.99f), 1, 6);
+        float gearSpan = 1f / 6f;
+        float inGear = Mathf.Clamp01((speedRatio - (gear - 1) * gearSpan) / gearSpan);
+        rpm01 = 0.16f + inGear * 0.80f + throttle * 0.04f;
+        float torqueCurve = 0.55f + Mathf.Sin(Mathf.Clamp01(rpm01) * Mathf.PI * 0.85f) * 0.65f;
+        float gearPull = 1.35f - gear * 0.11f;
         float engine = 0f;
         if (throttle > 0f && fSpeed < topSpeed)
-            engine = accel * (1f - Mathf.Clamp01(fSpeed / topSpeed) * 0.75f);
+            engine = accel * torqueCurve * gearPull *
+                     (1f - Mathf.Clamp01(fSpeed / topSpeed) * 0.72f);
+        else if (throttle <= 0f && fSpeed > 2f)
+            engine = -2.2f - gear * 0.25f; // freio-motor
         if (brake > 0f)
         {
             if (fSpeed > 1f) engine = -26f;                 // freio
@@ -414,11 +554,27 @@ public class MarginalBootstrap : MonoBehaviour
             engine += 13f;
             nitro = Mathf.Max(0f, nitro - Time.fixedDeltaTime * 0.30f);
         }
-        rb.AddForce(fwd * engine, ForceMode.Acceleration);
-        rb.AddForce(Vector3.down * (4f + Mathf.Abs(fSpeed) * 0.12f), ForceMode.Acceleration);
+        float drag = 0.0035f * fSpeed * Mathf.Abs(fSpeed);
+        rb.AddForce(fwd * (engine - drag), ForceMode.Acceleration);
+        // Downforce cresce com a velocidade e cola o carro no chao.
+        rb.AddForce(Vector3.down * (4f + fSpeed * fSpeed * 0.012f), ForceMode.Acceleration);
 
-        // Atrito lateral: freio de mao solta a traseira = drift.
-        float lateralGrip = handbrake ? grip * 0.16f : grip;
+        // Transferencia de peso visual: mergulha freando, levanta acelerando,
+        // rola para fora da curva; suspensao melhor reduz o movimento.
+        float susp = 1f - tuneSuspension * 0.09f;
+        float targetPitch = Mathf.Clamp(-engine * 0.16f, -2.6f, 3.2f) * susp;
+        float targetRoll = Mathf.Clamp(rSpeed * 0.55f + steerSmooth * Mathf.Abs(fSpeed) * 0.06f,
+            -4.5f, 4.5f) * susp;
+        bodyPitch = Mathf.Lerp(bodyPitch, targetPitch, Time.fixedDeltaTime * 5f);
+        bodyRoll = Mathf.Lerp(bodyRoll, targetRoll, Time.fixedDeltaTime * 5f);
+        if (visualRoot != null)
+            visualRoot.localRotation = Quaternion.Euler(bodyPitch, 0f, bodyRoll);
+
+        // Atrito lateral por eixo: freio de mao derruba a aderencia traseira
+        // (drift), a frente mantem direcao para contra-estercar.
+        float lateralGrip = handbrake
+            ? Mathf.Lerp(rearGrip * 0.14f, frontGrip, 0.35f) * s.Drift
+            : (frontGrip + rearGrip) * 0.5f;
         Vector3 newVel = rb.linearVelocity;
         float newRight = Vector3.Dot(newVel, right);
         newVel -= right * newRight * Mathf.Clamp01(lateralGrip * Time.fixedDeltaTime);
@@ -553,9 +709,8 @@ public class MarginalBootstrap : MonoBehaviour
         float w = Screen.width, h = Screen.height;
         float fSpeed = Vector3.Dot(rb.linearVelocity, carRoot.forward);
         int kmh = Mathf.RoundToInt(Mathf.Abs(fSpeed) * 3.6f);
-        string gear = fSpeed < -0.5f ? "R" : (Mathf.Abs(fSpeed) < 0.5f ? "N" :
-            Mathf.Clamp(1 + Mathf.FloorToInt(Mathf.Abs(fSpeed) / 11f), 1, 6).ToString());
-        float rpm = 0.18f + Mathf.Repeat(Mathf.Abs(fSpeed) / 11f, 1f) * 0.78f;
+        string gearText = fSpeed < -0.5f ? "R" : (Mathf.Abs(fSpeed) < 0.5f && throttle <= 0f ? "N" : gear.ToString());
+        float rpm = Mathf.Clamp01(rpm01);
 
         GUI.Box(new Rect(14f, 12f, 330f, 92f), "");
         GUI.Label(new Rect(26f, 16f, 320f, 40f), "MARGINAL ZERO", titleStyle);
@@ -566,11 +721,14 @@ public class MarginalBootstrap : MonoBehaviour
 
         // Velocimetro + RPM + nitro.
         GUI.Box(new Rect(w - 250f, h - 150f, 236f, 136f), "");
-        GUI.Label(new Rect(w - 232f, h - 146f, 220f, 44f), kmh + " km/h  " + gear, hudStyle);
+        GUI.Label(new Rect(w - 232f, h - 146f, 220f, 44f), kmh + " km/h  " + gearText, hudStyle);
         GUI.Box(new Rect(w - 232f, h - 96f, 200f * rpm, 14f), "");
         GUI.Label(new Rect(w - 232f, h - 78f, 220f, 24f), "RPM", smallStyle);
         GUI.Box(new Rect(w - 232f, h - 50f, 200f * nitro, 14f), "");
         GUI.Label(new Rect(w - 232f, h - 32f, 220f, 24f), "NITRO (drift enche)", smallStyle);
+        if (damage > 0.02f)
+            GUI.Label(new Rect(w - 232f, h - 178f, 220f, 26f),
+                "DANO " + Mathf.RoundToInt(damage * 100f) + "% - repare na garagem", smallStyle);
         if (driftChain > 0.4f)
             GUI.Label(new Rect(w * 0.5f - 110f, h * 0.22f, 220f, 36f),
                 "DRIFT +" + Mathf.RoundToInt(driftChain * 22f), hudStyle);
@@ -604,19 +762,19 @@ public class MarginalBootstrap : MonoBehaviour
 
     private void DrawGarage(float w, float h)
     {
-        Rect panel = new Rect(w * 0.5f - 330f, h * 0.5f - 270f, 660f, 540f);
+        Rect panel = new Rect(w * 0.5f - 330f, h * 0.5f - 310f, 660f, 620f);
         GUI.Box(panel, "");
         GUI.Label(new Rect(panel.x + 24f, panel.y + 14f, 600f, 42f), "GARAGEM - tudo gratis jogando", titleStyle);
         GUI.Label(new Rect(panel.x + 24f, panel.y + 60f, 600f, 28f),
             "Creditos: " + credits + " (drift, checkpoints e distancia)", smallStyle);
         for (int i = 0; i < cars.Length; i++)
         {
-            float y = panel.y + 100f + i * 56f;
+            float y = panel.y + 96f + i * 50f;
             string label = cars[i].Name + "  " + Mathf.RoundToInt(cars[i].TopSpeed * 3.6f) + " km/h";
             GUI.Label(new Rect(panel.x + 24f, y + 8f, 360f, 32f), label, smallStyle);
             string action = i == selectedCar ? "USANDO" :
                 (Owned(i) ? "USAR" : "LIBERAR " + cars[i].Cost);
-            if (GUI.Button(new Rect(panel.x + 420f, y, 210f, 44f), action, buttonStyle))
+            if (GUI.Button(new Rect(panel.x + 420f, y, 210f, 42f), action, buttonStyle))
             {
                 if (Owned(i)) { selectedCar = i; ApplyCarSpec(); }
                 else if (credits >= cars[i].Cost)
@@ -629,7 +787,7 @@ public class MarginalBootstrap : MonoBehaviour
                 }
             }
         }
-        float ty = panel.y + 100f + cars.Length * 56f + 8f;
+        float ty = panel.y + 96f + cars.Length * 50f + 8f;
         GUI.Label(new Rect(panel.x + 24f, ty, 600f, 28f),
             "Tuning (creditos do jogo): Motor " + tuneEngine + "/5  Pneus " + tuneTires +
             "/5  Suspensao " + tuneSuspension + "/5", smallStyle);
@@ -639,7 +797,18 @@ public class MarginalBootstrap : MonoBehaviour
             BuyTune(ref tuneTires);
         if (GUI.Button(new Rect(panel.x + 436f, ty + 36f, 190f, 46f), "SUSPENSAO +", buttonStyle))
             BuyTune(ref tuneSuspension);
-        if (GUI.Button(new Rect(panel.x + 230f, panel.yMax - 62f, 200f, 48f), "VOLTAR", buttonStyle))
+        int repairCost = Mathf.RoundToInt(damage * 3000f);
+        string repairLabel = damage > 0.02f ? "REPARAR " + repairCost : "SEM DANO";
+        if (GUI.Button(new Rect(panel.x + 24f, panel.yMax - 62f, 200f, 48f), repairLabel, buttonStyle))
+        {
+            if (damage > 0.02f && credits >= repairCost)
+            {
+                credits -= repairCost;
+                damage = 0f;
+                SaveProgress();
+            }
+        }
+        if (GUI.Button(new Rect(panel.x + 436f, panel.yMax - 62f, 200f, 48f), "VOLTAR", buttonStyle))
             ToggleGarage();
     }
 
@@ -650,5 +819,16 @@ public class MarginalBootstrap : MonoBehaviour
         credits -= cost;
         level++;
         SaveProgress();
+    }
+}
+
+
+// Repassa impacto do carro (Rigidbody em outro GameObject) para o bootstrap.
+public class DamageRelay : MonoBehaviour
+{
+    public MarginalBootstrap Owner;
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (Owner != null) Owner.RegisterImpact(collision.relativeVelocity.magnitude);
     }
 }
