@@ -8,10 +8,18 @@
       "bundleIdentifier": "com.junior9yz.marginalzero",
       "developerName": "Junior9yz (@junior9yz)",
       "subtitle": "Simulador de corrida de rua sem paywall",
-      "localizedDescription": "Drift de rua sem paywall em Godot: cidade estilo Los Angeles, lobby, garagem, personagem, corrida, tuning e multi-touch corrigido. Carro CC0 Mint, cidade/props Kenney CC0, texturas Poly Haven CC0 4K, personagens CC0 Kayque Rotondo - creditos em assets/CREDITOS.md da branch marginal-zero-godot.",
+      "localizedDescription": "Drift de rua sem paywall em Godot: cidade maior estilo Los Angeles com distritos, marina, industrial, bairro sul e centro, avenida anelar/costeira, lobby, garagem com vitrine, personagem, corrida com 5 oponentes e posicao ao vivo, mapa grande, tuning e multi-touch corrigido. Carro CC0 Mint, cidade/props Kenney CC0, texturas Poly Haven CC0 4K, personagens CC0 Kayque Rotondo - creditos em assets/CREDITOS.md da branch marginal-zero-godot.",
       "iconURL": "https://raw.githubusercontent.com/juniorconstantino720-dotcom/marginal-zero/main/docs/icon.png",
       "tintColor": "7A1FD6",
       "versions": [
+        {
+          "version": "0.1.20",
+          "buildVersion": "20",
+          "date": "2026-12-21T16:28:59Z",
+          "downloadURL": "https://github.com/juniorconstantino720-dotcom/nexus-strike/releases/download/godot-build-20/com.junior9yz.marginalzero.ipa",
+          "size": 160389411,
+          "minOSVersion": "15.0"
+        },
         {
           "version": "0.1.19",
           "buildVersion": "19",
@@ -42,14 +50,6 @@
           "date": "2026-12-21T03:50:13Z",
           "downloadURL": "https://github.com/juniorconstantino720-dotcom/marginal-zero/releases/download/ios-build-8/com.junior9yz.marginalzero.ipa",
           "size": 24289835,
-          "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.7",
-          "buildVersion": "7",
-          "date": "2026-12-21T02:44:53Z",
-          "downloadURL": "https://github.com/juniorconstantino720-dotcom/marginal-zero/releases/download/ios-build-7/com.junior9yz.marginalzero.ipa",
-          "size": 24286080,
           "minOSVersion": "15.0"
         }
       ]
