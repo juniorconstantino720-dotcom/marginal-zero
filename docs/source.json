@@ -8,10 +8,18 @@
       "bundleIdentifier": "com.junior9yz.marginalzero",
       "developerName": "Junior9yz (@junior9yz)",
       "subtitle": "Simulador de corrida de rua sem paywall",
-      "localizedDescription": "Drift de rua sem paywall em Godot: cidade maior estilo Los Angeles com distritos, marina, industrial, bairro sul e centro, avenida anelar/costeira, lobby, garagem com vitrine, personagem, corrida com 5 oponentes e posicao ao vivo, mapa grande, tuning e multi-touch corrigido. Carro CC0 Mint, cidade/props Kenney CC0, texturas Poly Haven CC0 4K, personagens CC0 Kayque Rotondo - creditos em assets/CREDITOS.md da branch marginal-zero-godot.",
+      "localizedDescription": "Mundo aberto offline estilo Los Angeles em Godot: missoes com recompensa, policia e radar, dia/noite dinamico, chuva, personagem andando na cidade e na garagem, carros compraveis com creditos do jogo, tuning/drift/corrida, modo foto, replay de drift e progresso salvo. Sem paywall e sem online. Carro CC0 Mint, cidade/props/carros Kenney CC0, texturas Poly Haven CC0 4K, personagens CC0 Kayque Rotondo - creditos em assets/CREDITOS.md da branch marginal-zero-godot.",
       "iconURL": "https://raw.githubusercontent.com/juniorconstantino720-dotcom/marginal-zero/main/docs/icon.png",
       "tintColor": "7A1FD6",
       "versions": [
+        {
+          "version": "0.1.21",
+          "buildVersion": "21",
+          "date": "2026-12-21T20:20:09Z",
+          "downloadURL": "https://github.com/juniorconstantino720-dotcom/nexus-strike/releases/download/godot-build-21/com.junior9yz.marginalzero.ipa",
+          "size": 160407973,
+          "minOSVersion": "15.0"
+        },
         {
           "version": "0.1.20",
           "buildVersion": "20",
@@ -42,14 +50,6 @@
           "date": "2026-12-21T04:30:15Z",
           "downloadURL": "https://github.com/juniorconstantino720-dotcom/marginal-zero/releases/download/ios-build-11/com.junior9yz.marginalzero.ipa",
           "size": 24374815,
-          "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.8",
-          "buildVersion": "8",
-          "date": "2026-12-21T03:50:13Z",
-          "downloadURL": "https://github.com/juniorconstantino720-dotcom/marginal-zero/releases/download/ios-build-8/com.junior9yz.marginalzero.ipa",
-          "size": 24289835,
           "minOSVersion": "15.0"
         }
       ]
