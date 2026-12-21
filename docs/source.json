@@ -8,10 +8,18 @@
       "bundleIdentifier": "com.junior9yz.marginalzero",
       "developerName": "Junior9yz (@junior9yz)",
       "subtitle": "Simulador de corrida de rua sem paywall",
-      "localizedDescription": "Drift de rua sem paywall: lobby, garagem, personagem, corrida contra IA, cidade noturna viva, personalizacao e tuning liberaveis jogando. Carros CC0 Mint/Kenney, personagens CC0 Kayque Rotondo/Kenney, cidade/props Kenney CC0 - creditos em docs/creditos-carros.md da branch marginal-zero.",
+      "localizedDescription": "Drift de rua sem paywall em Godot: cidade estilo Los Angeles, lobby, garagem, personagem, corrida, tuning e multi-touch corrigido. Carro CC0 Mint, cidade/props Kenney CC0, texturas Poly Haven CC0 4K, personagens CC0 Kayque Rotondo - creditos em assets/CREDITOS.md da branch marginal-zero-godot.",
       "iconURL": "https://raw.githubusercontent.com/juniorconstantino720-dotcom/marginal-zero/main/docs/icon.png",
       "tintColor": "7A1FD6",
       "versions": [
+        {
+          "version": "0.2.19",
+          "buildVersion": "19",
+          "date": "2026-12-21T15:15:27Z",
+          "downloadURL": "https://github.com/juniorconstantino720-dotcom/nexus-strike/releases/download/godot-build-19/com.junior9yz.marginalzero.ipa",
+          "size": 160385127,
+          "minOSVersion": "15.0"
+        },
         {
           "version": "0.1.12",
           "buildVersion": "12",
@@ -42,14 +50,6 @@
           "date": "2026-12-21T02:44:53Z",
           "downloadURL": "https://github.com/juniorconstantino720-dotcom/marginal-zero/releases/download/ios-build-7/com.junior9yz.marginalzero.ipa",
           "size": 24286080,
-          "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.6",
-          "buildVersion": "6",
-          "date": "2026-12-21T02:16:52Z",
-          "downloadURL": "https://github.com/juniorconstantino720-dotcom/marginal-zero/releases/download/ios-build-6/com.junior9yz.marginalzero.ipa",
-          "size": 23498259,
           "minOSVersion": "15.0"
         }
       ]
