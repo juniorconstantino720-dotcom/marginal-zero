@@ -1,17 +1,25 @@
 {
-  "name": "Marginal Zero",
+  "name": "Marginal Zero: Noite Sem Lei",
   "identifier": "com.junior9yz.marginalzero.source",
   "sourceURL": "https://juniorconstantino720-dotcom.github.io/marginal-zero/source.json",
   "apps": [
     {
-      "name": "Marginal Zero",
+      "name": "Marginal Zero: Noite Sem Lei",
       "bundleIdentifier": "com.junior9yz.marginalzero",
       "developerName": "Junior9yz (@junior9yz)",
-      "subtitle": "Simulador de corrida de rua sem paywall",
-      "localizedDescription": "Mundo aberto offline estilo Los Angeles em Godot: missoes com recompensa, policia e radar, dia/noite dinamico, chuva, personagem andando na cidade e na garagem, carros compraveis com creditos do jogo, tuning/drift/corrida, modo foto, replay de drift e progresso salvo. Sem paywall e sem online. Carro CC0 Mint, cidade/props/carros Kenney CC0, texturas Poly Haven CC0 4K, personagens CC0 Kayque Rotondo - creditos em assets/CREDITOS.md da branch marginal-zero-godot.",
+      "subtitle": "Mundo aberto de rua: drift, missoes e policia",
+      "localizedDescription": "Marginal Zero: Noite Sem Lei - mundo aberto offline estilo Los Angeles em Godot: personagem entra/sai de carros estacionados e do transito, lojas/oficina/posto interativos, missoes de historia/taxi/entrega/corrida ilegal, policia com nivel de procura, dano visual e reparo, interiores de garagem/loja, radio propria gerada, clima dia/noite/chuva/neblina, tuning/customizacao e progresso salvo. Re no segundo toque no freio, postes quebram e caem. Sem paywall e sem online. Assets CC0 Mint/Kenney/Poly Haven/Kayque Rotondo - creditos em assets/CREDITOS.md da branch marginal-zero-godot.",
       "iconURL": "https://raw.githubusercontent.com/juniorconstantino720-dotcom/marginal-zero/main/docs/icon.png",
       "tintColor": "7A1FD6",
       "versions": [
+        {
+          "version": "0.1.22",
+          "buildVersion": "22",
+          "date": "2026-12-21T20:40:16Z",
+          "downloadURL": "https://github.com/juniorconstantino720-dotcom/nexus-strike/releases/download/godot-build-22/com.junior9yz.marginalzero.ipa",
+          "size": 160439447,
+          "minOSVersion": "15.0"
+        },
         {
           "version": "0.1.21",
           "buildVersion": "21",
@@ -42,14 +50,6 @@
           "date": "2026-12-21T05:58:29Z",
           "downloadURL": "https://github.com/juniorconstantino720-dotcom/marginal-zero/releases/download/ios-build-12/com.junior9yz.marginalzero.ipa",
           "size": 24376320,
-          "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.11",
-          "buildVersion": "11",
-          "date": "2026-12-21T04:30:15Z",
-          "downloadURL": "https://github.com/juniorconstantino720-dotcom/marginal-zero/releases/download/ios-build-11/com.junior9yz.marginalzero.ipa",
-          "size": 24374815,
           "minOSVersion": "15.0"
         }
       ]
