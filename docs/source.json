@@ -8,10 +8,18 @@
       "bundleIdentifier": "com.junior9yz.marginalzero",
       "developerName": "Junior9yz (@junior9yz)",
       "subtitle": "Mundo aberto de rua: drift, missoes e policia",
-      "localizedDescription": "Marginal Zero: Noite Sem Lei - mundo aberto offline estilo Los Angeles em Godot: personagem entra/sai de carros estacionados e do transito, lojas/oficina/posto interativos, missoes de historia/taxi/entrega/corrida ilegal, policia com nivel de procura, dano visual e reparo, interiores de garagem/loja, radio propria gerada, clima dia/noite/chuva/neblina, tuning/customizacao e progresso salvo. Re no segundo toque no freio, postes quebram e caem. Sem paywall e sem online. Assets CC0 Mint/Kenney/Poly Haven/Kayque Rotondo - creditos em assets/CREDITOS.md da branch marginal-zero-godot.",
+      "localizedDescription": "Marginal Zero: Noite Sem Lei build 23 - noite clara com farol/poste/neon fortes, sem texto de debug na tela, HUD sem sobreposicao e touch que nao trava apos pausa/foto/transicoes. Mundo aberto offline estilo Los Angeles em Godot: missoes, policia, entrar/sair de carros, lojas/oficina/posto, tuning e save. Sem paywall e sem online. Assets CC0 Mint/Kenney/Poly Haven/Kayque Rotondo.",
       "iconURL": "https://raw.githubusercontent.com/juniorconstantino720-dotcom/marginal-zero/main/docs/icon.png",
       "tintColor": "7A1FD6",
       "versions": [
+        {
+          "version": "0.1.23",
+          "buildVersion": "23",
+          "date": "2026-12-21T21:07:24Z",
+          "downloadURL": "https://github.com/juniorconstantino720-dotcom/nexus-strike/releases/download/godot-build-23/com.junior9yz.marginalzero.ipa",
+          "size": 160440864,
+          "minOSVersion": "15.0"
+        },
         {
           "version": "0.1.22",
           "buildVersion": "22",
@@ -42,14 +50,6 @@
           "date": "2026-12-21T15:15:27Z",
           "downloadURL": "https://github.com/juniorconstantino720-dotcom/nexus-strike/releases/download/godot-build-19/com.junior9yz.marginalzero.ipa",
           "size": 160385127,
-          "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.12",
-          "buildVersion": "12",
-          "date": "2026-12-21T05:58:29Z",
-          "downloadURL": "https://github.com/juniorconstantino720-dotcom/marginal-zero/releases/download/ios-build-12/com.junior9yz.marginalzero.ipa",
-          "size": 24376320,
           "minOSVersion": "15.0"
         }
       ]
