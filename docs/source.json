@@ -8,10 +8,18 @@
       "bundleIdentifier": "com.junior9yz.marginalzero",
       "developerName": "Junior9yz (@junior9yz)",
       "subtitle": "Mundo aberto de rua: drift, missoes e policia",
-      "localizedDescription": "Marginal Zero: Noite Sem Lei build 23 - noite clara com farol/poste/neon fortes, sem texto de debug na tela, HUD sem sobreposicao e touch que nao trava apos pausa/foto/transicoes. Mundo aberto offline estilo Los Angeles em Godot: missoes, policia, entrar/sair de carros, lojas/oficina/posto, tuning e save. Sem paywall e sem online. Assets CC0 Mint/Kenney/Poly Haven/Kayque Rotondo.",
+      "localizedDescription": "Marginal Zero: Noite Sem Lei build 24 - alinhamento de cidade/carros, colisores medidos, pausa que continua de onde parou, trafego na mao direita sem atravessar carros, missoes alcancaveis, chuva sem perda permanente de aderencia e HUD/toque revisados. Mundo aberto offline em Godot: missoes, policia, entrar/sair de carros, lojas/oficina/posto, tuning e save. Sem paywall e sem online. Assets CC0 Mint/Kenney/Poly Haven/Kayque Rotondo.",
       "iconURL": "https://raw.githubusercontent.com/juniorconstantino720-dotcom/marginal-zero/main/docs/icon.png",
       "tintColor": "7A1FD6",
       "versions": [
+        {
+          "version": "0.1.24",
+          "buildVersion": "24",
+          "date": "2026-12-25T05:03:25Z",
+          "downloadURL": "https://github.com/juniorconstantino720-dotcom/nexus-strike/releases/download/godot-build-24/com.junior9yz.marginalzero.ipa",
+          "size": 160450544,
+          "minOSVersion": "15.0"
+        },
         {
           "version": "0.1.23",
           "buildVersion": "23",
